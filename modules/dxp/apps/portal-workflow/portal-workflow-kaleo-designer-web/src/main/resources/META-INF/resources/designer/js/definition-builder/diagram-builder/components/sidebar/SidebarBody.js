@@ -40,10 +40,14 @@ export default function SidebarBody({children, displayDefaultContent = true}) {
 		delete nodeTypes['condition'];
 	}
 
+	const availableNodeTypes = Object.entries(nodeTypes).filter(
+		([key]) => key !== 'ask-a-human' || Liferay.FeatureFlags['LPD-115774']
+	);
+
 	return (
 		<div className="sidebar-body">
 			{displayDefaultContent
-				? Object.entries(nodeTypes).map(([key, Component], index) => (
+				? availableNodeTypes.map(([key, Component], index) => (
 						<Component
 							className="btn-sm"
 							descriptionSidebar={nodeDescription[key]}
