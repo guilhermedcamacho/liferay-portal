@@ -9,9 +9,7 @@ import userEvent from '@testing-library/user-event';
 import React from 'react';
 import {isEdge, isNode} from 'react-flow-renderer';
 
-import AskAHumanNode from '../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/diagram-builder/components/nodes/AskAHumanNode';
 import MockDefinitionBuilderContext from '../../../mock/MockDefinitionBuilderContext';
-import MockDiagramBuilderContext from '../../../mock/MockDiagramBuilderContext';
 
 const INPUT_VARIABLES = [{name: 'description', type: 'string'}];
 
@@ -67,7 +65,10 @@ const XML_NAMESPACE = {
 
 describe('Ask a Human node', () => {
 	let DeserializeUtil;
+	let MockDiagramBuilderContext;
 	let Sidebar;
+	let SidebarBody;
+	let nodeTypes;
 	let serializeDefinition;
 
 	const getAskAHumanElement = (xmlDefinition) =>
@@ -82,8 +83,17 @@ describe('Ask a Human node', () => {
 			)[1]
 		);
 
+	const renderNodeList = () =>
+		render(
+			<MockDefinitionBuilderContext>
+				<MockDiagramBuilderContext>
+					<SidebarBody />
+				</MockDiagramBuilderContext>
+			</MockDefinitionBuilderContext>
+		);
+
 	beforeAll(() => {
-		Liferay.FeatureFlags['LPD-115774'] = true;
+		Liferay.FeatureFlags['LPD-115774'] = false;
 		Liferay.FeatureFlags['LPD-62272'] = true;
 		Liferay.PropsValues = {
 			...Liferay.PropsValues,
@@ -92,17 +102,33 @@ describe('Ask a Human node', () => {
 
 		DeserializeUtil =
 			require('../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/source-builder/deserializeUtil').default;
+		MockDiagramBuilderContext =
+			require('../../../mock/MockDiagramBuilderContext').default;
 		Sidebar =
 			require('../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/diagram-builder/components/sidebar/Sidebar').default;
+		SidebarBody =
+			require('../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/diagram-builder/components/sidebar/SidebarBody').default;
+		nodeTypes =
+			require('../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/diagram-builder/components/nodes/utils').nodeTypes;
 		serializeDefinition =
 			require('../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/source-builder/serializeUtil').serializeDefinition;
 	});
 
-	afterAll(() => {
+	afterEach(() => {
 		Liferay.FeatureFlags['LPD-115774'] = false;
+	});
+
+	afterAll(() => {
 		Liferay.FeatureFlags['LPD-62272'] = false;
 
 		delete Liferay.PropsValues.ENTERPRISE_PRODUCT_AI_HUB_ENABLED;
+	});
+
+	it('Hides the Ask a Human node from the node list when the feature flag is disabled', () => {
+		renderNodeList();
+
+		expect(screen.getByText('service')).toBeInTheDocument();
+		expect(screen.queryByText('ask-a-human')).not.toBeInTheDocument();
 	});
 
 	it('Keeps the question and variables of an Ask a Human node when the definition is saved again', () => {
@@ -143,7 +169,17 @@ describe('Ask a Human node', () => {
 		expect(positions).toStrictEqual([...positions].sort((a, b) => a - b));
 	});
 
+	it('Offers the Ask a Human node in the node list when the feature flag is enabled', () => {
+		Liferay.FeatureFlags['LPD-115774'] = true;
+
+		renderNodeList();
+
+		expect(screen.getByText('ask-a-human')).toBeInTheDocument();
+	});
+
 	it('Shows the question and variables of an Ask a Human node when it is selected', async () => {
+		const AskAHumanNode = nodeTypes['ask-a-human'];
+
 		render(
 			<MockDefinitionBuilderContext>
 				<MockDiagramBuilderContext>
